@@ -31,9 +31,9 @@ public partial class TopBudgetMaintenance
     {
         if (listChangedEventArgs.ListChangedType == ListChangedType.ItemAdded)
         {
-            this.ExpensesListScrollViewer.ScrollToBottom();
-            var count = this.Expenses.Items.Count == 0 ? 0 : this.Expenses.Items.Count - 1;
-            this.Expenses.SelectedIndex = count;
+            var expense = Controller.Expenses[listChangedEventArgs.NewIndex];
+            this.Expenses.SelectedItem = expense;
+            this.Expenses.ScrollIntoView(expense);
         }
     }
 

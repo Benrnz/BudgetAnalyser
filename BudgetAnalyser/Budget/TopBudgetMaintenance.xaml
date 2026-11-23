@@ -258,6 +258,61 @@
             <Setter Property="HorizontalAlignment"
                     Value="Left" />
         </Style>
+
+        <Style x:Key="Button.Sort"
+               TargetType="{x:Type ToggleButton}">
+            <Setter Property="Width"
+                    Value="40" />
+            <Setter Property="Height"
+                    Value="40" />
+            <Setter Property="Margin"
+                    Value="2" />
+            <Setter Property="Padding"
+                    Value="0" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="Foreground"
+                    Value="{StaticResource Brush.Text.Default}" />
+            <Setter Property="Background"
+                    Value="Transparent" />
+            <Setter Property="BorderBrush"
+                    Value="{StaticResource Brush.ControlBorder}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Border x:Name="ToggleBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="ToggleBorder"
+                                        Property="Background"
+                                        Value="{StaticResource Brush.TileBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked"
+                                     Value="True">
+                                <Setter TargetName="ToggleBorder"
+                                        Property="Background"
+                                        Value="{StaticResource Brush.Primary}" />
+                                <Setter TargetName="ToggleBorder"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource Brush.Primary}" />
+                                <Setter Property="Foreground"
+                                        Value="{StaticResource Brush.Button.Glyph}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid Background="{StaticResource Brush.MainBackground}">
@@ -308,41 +363,120 @@
         </Grid>
 
         <!-- Totals Row: informational summary chips -->
-        <StackPanel Grid.Row="1"
-                    Grid.ColumnSpan="2"
-                    Margin="16,0,16,16"
-                    Orientation="Horizontal">
-            <Border Style="{StaticResource Border.SummaryChip.Info}"
-                    ToolTip="Total income for one budget period.">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource TextBlock.SummaryChip.Info.Label}"
-                               Text="Income" />
-                    <TextBlock Foreground="{StaticResource Brush.Positive.Text}"
-                               Style="{StaticResource TextBlock.SummaryChip.Info.Value}"
-                               Text="{Binding IncomeTotal, StringFormat=C}" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Border.SummaryChip.Info}"
-                    ToolTip="Total expenses for one budget period.">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource TextBlock.SummaryChip.Info.Label}"
-                               Text="Expenses" />
-                    <TextBlock Foreground="{StaticResource Brush.Negative.Text}"
-                               Style="{StaticResource TextBlock.SummaryChip.Info.Value}"
-                               Text="{Binding ExpenseTotal, StringFormat=C}" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Border.SummaryChip.Info}"
-                    ToolTip="Income less expenses for one budget period.">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource TextBlock.SummaryChip.Info.Label}"
-                               Text="Surplus" />
-                    <TextBlock Foreground="{Binding Surplus, Converter={StaticResource Converter.NumberToBrush}, ConverterParameter=Light}"
-                               Style="{StaticResource TextBlock.SummaryChip.Info.Value}"
-                               Text="{Binding Surplus, StringFormat=C}" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
+        <Grid Grid.Row="1"
+              Grid.ColumnSpan="2"
+              Margin="16,0,16,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Border.SummaryChip.Info}"
+                        ToolTip="Total income for one budget period.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource TextBlock.SummaryChip.Info.Label}"
+                                   Text="Income" />
+                        <TextBlock Foreground="{StaticResource Brush.Positive.Text}"
+                                   Style="{StaticResource TextBlock.SummaryChip.Info.Value}"
+                                   Text="{Binding IncomeTotal, StringFormat=C}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Border.SummaryChip.Info}"
+                        ToolTip="Total expenses for one budget period.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource TextBlock.SummaryChip.Info.Label}"
+                                   Text="Expenses" />
+                        <TextBlock Foreground="{StaticResource Brush.Negative.Text}"
+                                   Style="{StaticResource TextBlock.SummaryChip.Info.Value}"
+                                   Text="{Binding ExpenseTotal, StringFormat=C}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Border.SummaryChip.Info}"
+                        ToolTip="Income less expenses for one budget period.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource TextBlock.SummaryChip.Info.Label}"
+                                   Text="Surplus" />
+                        <TextBlock Foreground="{Binding Surplus, Converter={StaticResource Converter.NumberToBrush}, ConverterParameter=Light}"
+                                   Style="{StaticResource TextBlock.SummaryChip.Info.Value}"
+                                   Text="{Binding Surplus, StringFormat=C}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <StackPanel Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <ToggleButton IsChecked="{Binding IsExpenseSortByAmount, Mode=OneWay}"
+                              Command="{Binding SortExpensesByAmountCommand}"
+                              Style="{StaticResource Button.Sort}"
+                              ToolTip="Sort expenses by amount"
+                              AutomationProperties.Name="Sort expenses by amount">
+                    <materialDesign:PackIcon Width="20"
+                                             Height="20"
+                                             Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="{x:Type materialDesign:PackIcon}">
+                                <Setter Property="Kind"
+                                        Value="SortNumericDescending" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ExpenseSortAscending}"
+                                                 Value="True">
+                                        <Setter Property="Kind"
+                                                Value="SortNumericAscending" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                </ToggleButton>
+                <ToggleButton IsChecked="{Binding IsExpenseSortByCode, Mode=OneWay}"
+                              Command="{Binding SortExpensesByCodeCommand}"
+                              Style="{StaticResource Button.Sort}"
+                              ToolTip="Sort expenses by bucket code"
+                              AutomationProperties.Name="Sort expenses by bucket code">
+                    <materialDesign:PackIcon Width="20"
+                                             Height="20"
+                                             Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="{x:Type materialDesign:PackIcon}">
+                                <Setter Property="Kind"
+                                        Value="SortAlphabeticalDescending" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ExpenseSortAscending}"
+                                                 Value="True">
+                                        <Setter Property="Kind"
+                                                Value="SortAlphabeticalAscending" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                </ToggleButton>
+                <ToggleButton IsChecked="{Binding ExpenseSortAscending, Mode=OneWay}"
+                              Command="{Binding ToggleExpenseSortDirectionCommand}"
+                              Style="{StaticResource Button.Sort}"
+                              ToolTip="{Binding ExpenseSortDirectionToolTip}"
+                              AutomationProperties.Name="{Binding ExpenseSortDirectionToolTip}">
+                    <materialDesign:PackIcon Width="20"
+                                             Height="20"
+                                             Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="{x:Type materialDesign:PackIcon}">
+                                <Setter Property="Kind"
+                                        Value="SortDescending" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ExpenseSortAscending}"
+                                                 Value="True">
+                                        <Setter Property="Kind"
+                                                Value="SortAscending" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
 
         <!-- List Headers -->
         <Border Grid.Row="2"
@@ -396,7 +530,7 @@
             <ListBox x:Name="Expenses"
                      IsTextSearchEnabled="False"
                      ItemContainerStyle="{StaticResource ListBox.BudgetContainerStyle}"
-                     ItemsSource="{Binding Expenses}"
+                     ItemsSource="{Binding ExpenseView}"
                      ItemTemplate="{StaticResource ExpenseTemplate}"
                      SelectionMode="Single">
                 <i:Interaction.Behaviors>

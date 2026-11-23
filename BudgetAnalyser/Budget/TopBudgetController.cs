@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Windows.Data;
 using BudgetAnalyser.Engine;
 using BudgetAnalyser.Engine.Budget;
 using BudgetAnalyser.Engine.Services;
@@ -24,6 +25,7 @@ public partial class TopBudgetController : ControllerBase, IShowableController
     private readonly IUserMessageBox messageBox;
     private readonly IUserQuestionBoxYesNo questionBox;
     private Guid dialogCorrelationId;
+    private ExpenseSortMode expenseSortMode = ExpenseSortMode.Amount;
     private bool isLoadingBudgetModel;
 
     [SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors", Justification = "OnPropertyChange is ok to call here")]
@@ -47,8 +49,12 @@ public partial class TopBudgetController : ControllerBase, IShowableController
         DetailsCommand = new RelayCommand(OnDetailsCommandExecute);
         EditBudgetNameCommand = new RelayCommand(OnEditBudgetName);
         NewBudgetCommand = new RelayCommand(OnAddNewBudgetCommandExecuted, () => CurrentBudget is not null);
+        SortExpensesByAmountCommand = new RelayCommand(OnSortExpensesByAmountCommandExecuted);
+        SortExpensesByCodeCommand = new RelayCommand(OnSortExpensesByCodeCommandExecuted);
+        ToggleExpenseSortDirectionCommand = new RelayCommand(OnToggleExpenseSortDirectionCommandExecuted);
         ShowAllCommand = new RelayCommand(OnShowAllCommandExecuted);
         Shown = false;
+        ExpenseView = new ListCollectionView(Expenses);
 
         Messenger.Register<TopBudgetController, NewBudgetModelReadyMessage>(this, OnAddNewBudgetReady);
         Messenger.Register<TopBudgetController, ShellDialogResponseMessage>(this, OnPopUpResponseReceived);
@@ -94,8 +100,11 @@ public partial class TopBudgetController : ControllerBase, IShowableController
                     SubscribeListBindingEvents();
                 }
 
+                ExpenseView = new ListCollectionView(Expenses);
+                ApplyExpenseSort();
                 OnPropertyChanged(nameof(Incomes));
                 OnPropertyChanged(nameof(Expenses));
+                OnPropertyChanged(nameof(ExpenseView));
                 OnExpenseAmountPropertyChanged(null, EventArgs.Empty);
                 OnIncomeAmountPropertyChanged(null, EventArgs.Empty);
                 OnPropertyChanged();
@@ -121,15 +130,25 @@ public partial class TopBudgetController : ControllerBase, IShowableController
 
     public BindingList<Expense> Expenses { get; private set; } = new();
 
+    public bool ExpenseSortAscending { get; private set; }
+
+    public string ExpenseSortDirectionToolTip => ExpenseSortAscending ? "Sort expenses descending" : "Sort expenses ascending";
+
     // ReSharper disable once MemberCanBePrivate.Global
     [ObservableProperty]
     public partial decimal ExpenseTotal { get; private set; }
+
+    public ICollectionView ExpenseView { get; private set; }
 
     public BindingList<Income> Incomes { get; private set; } = new();
 
     // ReSharper disable once MemberCanBePrivate.Global
     [ObservableProperty]
     public partial decimal IncomeTotal { get; private set; }
+
+    public bool IsExpenseSortByAmount => this.expenseSortMode == ExpenseSortMode.Amount;
+
+    public bool IsExpenseSortByCode => this.expenseSortMode == ExpenseSortMode.Code;
 
     public IRelayCommand NewBudgetCommand { get; }
 
@@ -140,15 +159,32 @@ public partial class TopBudgetController : ControllerBase, IShowableController
 
     public IRelayCommand ShowAllCommand { get; }
 
+    public IRelayCommand SortExpensesByAmountCommand { get; }
+
+    public IRelayCommand SortExpensesByCodeCommand { get; }
+
     // ReSharper disable once MemberCanBePrivate.Global
     [ObservableProperty]
     public partial decimal Surplus { get; private set; }
+
+    public IRelayCommand ToggleExpenseSortDirectionCommand { get; }
 
     // ReSharper disable once MemberCanBePrivate.Global
     public string? TruncatedFileName => Budgets?.StorageKey.TruncateLeft(100, true);
 
     [ObservableProperty]
     public partial bool Shown { get; set; }
+
+    private void ApplyExpenseSort()
+    {
+        ExpenseView.SortDescriptions.Clear();
+        ExpenseView.SortDescriptions.Add(new SortDescription(
+            this.expenseSortMode == ExpenseSortMode.Amount
+                ? nameof(Expense.Amount)
+                : $"{nameof(Expense.Bucket)}.{nameof(BudgetBucket.Code)}",
+            ExpenseSortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending));
+        ExpenseView.Refresh();
+    }
 
     private void BudgetModelOnPropertyChanged(object? sender, PropertyChangedEventArgs propertyChangedEventArgs)
     {
@@ -222,6 +258,7 @@ public partial class TopBudgetController : ControllerBase, IShowableController
 
         Expenses.RaiseListChangedEvents = true;
         newExpense.PropertyChanged += OnExpenseAmountPropertyChanged;
+        newExpense.Bucket.PropertyChanged += OnExpenseAmountPropertyChanged;
     }
 
     private void OnAddNewIncomeExecute()
@@ -327,6 +364,7 @@ public partial class TopBudgetController : ControllerBase, IShowableController
 
         ExpenseTotal = Expenses.Sum(x => x.Amount);
         Surplus = IncomeTotal - ExpenseTotal;
+        ExpenseView.Refresh();
     }
 
     private void OnIncomeAmountPropertyChanged(object? sender, EventArgs propertyChangedEventArgs)
@@ -382,6 +420,24 @@ public partial class TopBudgetController : ControllerBase, IShowableController
         BudgetMenuItemName = value ? CloseBudgetMenuName : EditBudgetMenuName;
     }
 
+    private void OnSortExpensesByAmountCommandExecuted()
+    {
+        SetExpenseSortMode(ExpenseSortMode.Amount);
+    }
+
+    private void OnSortExpensesByCodeCommandExecuted()
+    {
+        SetExpenseSortMode(ExpenseSortMode.Code);
+    }
+
+    private void OnToggleExpenseSortDirectionCommandExecuted()
+    {
+        ExpenseSortAscending = !ExpenseSortAscending;
+        OnPropertyChanged(nameof(ExpenseSortAscending));
+        OnPropertyChanged(nameof(ExpenseSortDirectionToolTip));
+        ApplyExpenseSort();
+    }
+
     private void OnValidatingNotificationReceived(object? sender, ValidatingEventArgs eventArgs)
     {
         if (Dirty)
@@ -421,6 +477,19 @@ public partial class TopBudgetController : ControllerBase, IShowableController
         this.dialogCorrelationId = Guid.NewGuid();
         var popUpRequest = new ShellDialogRequestMessage(BudgetAnalyserFeature.Budget, new BudgetSelectionViewModel(Budgets), ShellDialogType.Ok) { CorrelationId = this.dialogCorrelationId };
         Messenger.Send(popUpRequest);
+    }
+
+    private void SetExpenseSortMode(ExpenseSortMode sortMode)
+    {
+        if (this.expenseSortMode == sortMode)
+        {
+            return;
+        }
+
+        this.expenseSortMode = sortMode;
+        OnPropertyChanged(nameof(IsExpenseSortByAmount));
+        OnPropertyChanged(nameof(IsExpenseSortByCode));
+        ApplyExpenseSort();
     }
 
     private void ShowOtherBudget(BudgetModel budgetToShow)
@@ -486,5 +555,11 @@ public partial class TopBudgetController : ControllerBase, IShowableController
         }
 
         this.maintenanceService.UpdateIncomesAndExpenses(CurrentBudget.Model, Incomes, Expenses);
+    }
+
+    private enum ExpenseSortMode
+    {
+        Amount,
+        Code
     }
 }
