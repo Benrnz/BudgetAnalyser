@@ -138,7 +138,7 @@ public partial class TopBudgetController : ControllerBase, IShowableController
     [ObservableProperty]
     public partial decimal ExpenseTotal { get; private set; }
 
-    public ICollectionView ExpenseView { get; private set; }
+    public ListCollectionView ExpenseView { get; private set; }
 
     public BindingList<Income> Incomes { get; private set; } = new();
 
@@ -178,11 +178,7 @@ public partial class TopBudgetController : ControllerBase, IShowableController
     private void ApplyExpenseSort()
     {
         ExpenseView.SortDescriptions.Clear();
-        ExpenseView.SortDescriptions.Add(new SortDescription(
-            this.expenseSortMode == ExpenseSortMode.Amount
-                ? nameof(Expense.Amount)
-                : $"{nameof(Expense.Bucket)}.{nameof(BudgetBucket.Code)}",
-            ExpenseSortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending));
+        ExpenseView.CustomSort = new ExpenseComparer(this.expenseSortMode, ExpenseSortAscending);
         ExpenseView.Refresh();
     }
 
@@ -555,11 +551,5 @@ public partial class TopBudgetController : ControllerBase, IShowableController
         }
 
         this.maintenanceService.UpdateIncomesAndExpenses(CurrentBudget.Model, Incomes, Expenses);
-    }
-
-    private enum ExpenseSortMode
-    {
-        Amount,
-        Code
     }
 }

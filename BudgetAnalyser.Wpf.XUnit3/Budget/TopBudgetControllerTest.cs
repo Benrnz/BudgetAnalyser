@@ -69,6 +69,38 @@ public class TopBudgetControllerTest
         large.Amount.ShouldBe(30);
     }
 
+    [Fact]
+    public void SortCommands_ShouldKeepInactiveExpensesAtTheBottom()
+    {
+        var subject = CreateSubject();
+        var activeCodeB = AddExpense(subject, "B", 20);
+        var activeCodeA = AddExpense(subject, "A", 40);
+        var inactiveCodeZ = AddExpense(subject, "Z", 100);
+        var inactiveCodeZero = AddExpense(subject, "0", 1);
+        inactiveCodeZ.Bucket!.Active = false;
+        inactiveCodeZero.Bucket!.Active = false;
+
+        subject.ExpenseView.Cast<Expense>().Select(expense => expense.Bucket!.Code)
+            .ShouldBe(["A", "B", "Z", "0"]);
+
+        subject.SortExpensesByCodeCommand.Execute(null);
+        subject.ExpenseView.Cast<Expense>().Select(expense => expense.Bucket!.Code)
+            .ShouldBe(["B", "A", "Z", "0"]);
+
+        subject.ToggleExpenseSortDirectionCommand.Execute(null);
+        subject.ExpenseView.Cast<Expense>().Select(expense => expense.Bucket!.Code)
+            .ShouldBe(["A", "B", "0", "Z"]);
+
+        subject.SortExpensesByAmountCommand.Execute(null);
+        subject.ExpenseView.Cast<Expense>().Select(expense => expense.Bucket!.Code)
+            .ShouldBe(["B", "A", "0", "Z"]);
+
+        activeCodeB.Bucket!.Active = false;
+        activeCodeA.Bucket!.Active = false;
+        subject.ExpenseView.Cast<Expense>().Select(expense => expense.Bucket!.Code)
+            .ShouldBe(["0", "B", "A", "Z"]);
+    }
+
     private static Expense AddExpense(TopBudgetController subject, string code, decimal amount)
     {
         subject.AddNewExpenseCommand.Execute(new SpentPerPeriodExpenseBucket());
