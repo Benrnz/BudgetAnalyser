@@ -70,6 +70,21 @@ public class TopBudgetControllerTest
     }
 
     [Fact]
+    public void SortCommand_WhenExecutedForCurrentSortMode_ShouldKeepSelectionEnabled()
+    {
+        var subject = CreateSubject();
+        var changedProperties = new List<string?>();
+        subject.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
+
+        subject.SortExpensesByAmountCommand.Execute(null);
+
+        subject.IsExpenseSortByAmount.ShouldBeTrue();
+        subject.IsExpenseSortByCode.ShouldBeFalse();
+        changedProperties.ShouldContain(nameof(TopBudgetController.IsExpenseSortByAmount));
+        changedProperties.ShouldContain(nameof(TopBudgetController.IsExpenseSortByCode));
+    }
+
+    [Fact]
     public void SortCommands_ShouldKeepInactiveExpensesAtTheBottom()
     {
         var subject = CreateSubject();

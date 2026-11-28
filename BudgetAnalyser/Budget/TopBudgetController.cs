@@ -479,6 +479,8 @@ public partial class TopBudgetController : ControllerBase, IShowableController
     {
         if (this.expenseSortMode == sortMode)
         {
+            OnPropertyChanged(nameof(IsExpenseSortByAmount));
+            OnPropertyChanged(nameof(IsExpenseSortByCode));
             return;
         }
 
